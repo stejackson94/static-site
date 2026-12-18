@@ -1,4 +1,8 @@
 # Keep the build context small.
 *
 !Dockerfile
-!web-code/**
+!nginx.conf
+!site/**
+site/node_modules
+site/dist
+site/.astro

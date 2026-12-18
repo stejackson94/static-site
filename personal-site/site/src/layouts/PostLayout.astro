@@ -1,0 +1,84 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { formatDate, readingMinutes, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, description, date, updated, tags, mediumUrl } = post.data;
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="post">
+    <header class="post-header">
+      <h1>{title}</h1>
+      <p class="post-meta">
+        <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        {updated && <span>Updated {formatDate(updated)}</span>}
+        <span>{readingMinutes(post.body)} min read</span>
+      </p>
+      <p class="post-tags">{tags.map((t) => <span class="tag">#{t}</span>)}</p>
+    </header>
+
+    <div class="prose">
+      <slot />
+    </div>
+
+    {
+      mediumUrl && (
+        <p class="post-origin">
+          Originally published on <a href={mediumUrl}>Medium</a>.
+        </p>
+      )
+    }
+
+    <p><a href="/blog/">← All posts</a></p>
+  </article>
+</BaseLayout>
+
+<style>
+  .post {
+    max-width: 760px;
+  }
+
+  .post-header h1 {
+    font-size: clamp(2.25rem, 5vw, 3.25rem);
+  }
+
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0.5rem 0 2.5rem;
+  }
+
+  .prose :global(img) {
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: block;
+    margin: 2rem auto;
+  }
+
+  .prose :global(li) {
+    margin-bottom: 0.4rem;
+  }
+
+  .post-origin {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+</style>

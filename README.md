@@ -1,7 +1,7 @@
 # Various Static Sites
 
 ## Personal-Site
-This will host my personal website, including CV.
+My personal website, CV and blog, built with Astro. See [personal-site/README.md](./personal-site/README.md).
 
 ## Wedding-Site
 This will host our wedding website
@@ -19,4 +19,4 @@ make local-personal
 make local-wedding
 ```
 
-`local-personal` serves on `http://localhost:8080/` and `local-wedding` serves on `http://localhost:8081/`.
+`local-personal` builds the Astro site in Docker and serves it on `http://localhost:8080/`; `local-wedding` serves on `http://localhost:8081/`.

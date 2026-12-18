@@ -1,0 +1,108 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Timeline from '../components/Timeline.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { timeline } from '../data/experience';
+import { projects } from '../data/projects';
+import PostList from '../components/PostList.astro';
+import { getPublishedPosts } from '../lib/posts';
+import alvin from '../assets/alvin.jpeg';
+
+const featured = projects.filter((p) => p.featured);
+const latest = (await getPublishedPosts()).slice(0, 4);
+---
+
+<BaseLayout title="Ste Jackson" description="Ste Jackson: DevOps / Platform Engineer. Profile, CV, projects and writing.">
+  <section class="intro">
+    <div>
+      <h1>Hey, I'm Ste!</h1>
+      <p class="page-subtitle">DevOps / Platform Engineer.</p>
+
+      <h2 class="timeline-heading">A brief timeline</h2>
+      <Timeline entries={timeline} />
+
+      <p class="also">
+        <a href="/about/">Also</a>: strength training, time with my wife and Alvin, homelab and AI projects, football and
+        Football Manager, DJing underground electronic music, travelling, and gaming on my Steam Deck.
+      </p>
+    </div>
+
+    <figure class="dog">
+      <Image src={alvin} alt="Alvin, Ste Jackson's dog" width={420} loading="eager" />
+      <figcaption>This is Alvin, my dog.</figcaption>
+    </figure>
+  </section>
+
+  <hr />
+
+  <section>
+    <div class="section-heading">
+      <h2>Latest</h2>
+      <a class="pill-link" href="/blog/">All posts</a>
+    </div>
+    <PostList posts={latest} />
+  </section>
+
+  <section>
+    <div class="section-heading">
+      <h2>Projects</h2>
+      <a class="pill-link" href="/projects/">All projects</a>
+    </div>
+    <div class="card-grid">
+      {featured.map((p) => <ProjectCard {...p} />)}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  @media (min-width: 1200px) {
+    .intro {
+      grid-template-columns: minmax(0, 1fr) 280px;
+      align-items: start;
+    }
+
+    .dog {
+      margin-top: 14rem;
+    }
+  }
+
+  .timeline-heading {
+    font-size: 1.5rem;
+    margin-top: 0;
+  }
+
+  .also {
+    font-size: 1.2rem;
+    color: var(--text-muted);
+  }
+
+  .dog {
+    margin: 0;
+    max-width: 320px;
+  }
+
+  .dog img {
+    border-radius: 50%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 6px solid var(--accent);
+  }
+
+  .dog figcaption {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+</style>

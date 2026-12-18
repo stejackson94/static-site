@@ -1,0 +1,91 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArchitectureDiagram from '../components/ArchitectureDiagram.astro';
+
+const components = [
+  { group: 'Frontend Delivery', items: ['Cloudflare DNS, WAF and DDoS protection', 'CloudFront CDN', 'ACM certificate'] },
+  { group: 'Storage & Hosting', items: ['S3 static website hosting', '404 page served by S3', 'Astro static site generator'] },
+  { group: 'Infrastructure as Code', items: ['Terraform', 'Remote state in S3', 'Plan on pull requests, apply on main'] },
+  { group: 'CI/CD Pipeline', items: ['GitHub Actions', 'Build, tests and link check', 'Local preview in Docker'] },
+];
+
+const flow = [
+  ['Pull Request', 'Site built with Astro, then checked for missing pages, broken links and leaked drafts; terraform plan runs if infrastructure changed'],
+  ['Merge to main', 'Only the main branch ever deploys'],
+  ['Terraform', 'terraform apply runs the reviewed plan, only when infrastructure changed'],
+  ['Upload', 'New files uploaded to S3 first, so the live site never points at missing files'],
+  ['Clean up', 'Pages and files no longer in the build are deleted from S3'],
+  ['Cache Invalidation', 'CloudFront cache cleared so the change is live straight away'],
+];
+---
+
+<BaseLayout title="Architecture" description="How stejackson.com is built and deployed: AWS S3, CloudFront, Cloudflare, Terraform and GitHub Actions.">
+  <h1>Architecture</h1>
+  <p class="page-subtitle">This personal website demonstrates modern DevOps practices with a secure, scalable architecture.</p>
+
+  <h2>Build</h2>
+  <p>
+    The first version of this site was built from a premade HTML/CSS template, which I then amended to look the way I
+    wanted. This isn't the first time I've done this: I did it for my wedding website too, and the code for that can be
+    found <a href="https://github.com/stejackson94/static-site/tree/main/wedding-site">in the same repo</a>.
+  </p>
+  <p>
+    It was the first DevOps style personal project I really did. After gaining some more knowledge, especially around
+    Cloudflare, I wanted to take this further and add some protection around the site so I could share it on LinkedIn.
+    I saw a colleague, George, point an AWS CloudFront distribution at Cloudflare so we could take advantage of the WAF,
+    DDoS protection and so on, and I followed the same pattern.
+  </p>
+  <p>
+    The site is now built with Astro. Every change goes through a pull request, where GitHub Actions builds and tests
+    the site and plans any Terraform changes. Merging to main applies the Terraform (S3 bucket and website config,
+    CloudFront distribution, ACM cert), uploads the site to S3 and invalidates the cache so it updates instantly. A DNS
+    record in Cloudflare points stejackson.com at the CloudFront distribution.
+  </p>
+
+  <h2>Site Architecture Overview</h2>
+  <ArchitectureDiagram />
+
+  <h2>Infrastructure Components</h2>
+  <div class="card-grid">
+    {
+      components.map((c) => (
+        <div class="card">
+          <h3>{c.group}</h3>
+          <ul>
+            {c.items.map((i) => (
+              <li>{i}</li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+
+  <h2>Deployment Flow</h2>
+  <p>For every change to the personal-site folder:</p>
+  <ol class="flow">
+    {
+      flow.map(([step, text]) => (
+        <li>
+          <strong>{step}</strong>: {text}
+        </li>
+      ))
+    }
+  </ol>
+  <p>
+    To learn more about this tech stack and design choices, check out the{' '}
+    <a href="https://github.com/stejackson94/static-site">GitHub repository</a>.
+  </p>
+</BaseLayout>
+
+<style>
+  .card ul {
+    padding-left: 1.2rem;
+    margin: 0;
+    color: var(--text-muted);
+  }
+
+  .flow li {
+    margin-bottom: 0.5rem;
+  }
+</style>

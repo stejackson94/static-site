@@ -10,6 +10,25 @@ resource "aws_s3_bucket" "websiteBucket" {
   }
 }
 
+# Static website hosting was first configured in the console; the import block adopts it.
+# CloudFront's origin is this website endpoint, so error_document is what visitors see for unknown URLs.
+import {
+  to = aws_s3_bucket_website_configuration.website
+  id = "stejackson.com"
+}
+
+resource "aws_s3_bucket_website_configuration" "website" {
+  bucket = aws_s3_bucket.websiteBucket.id
+
+  index_document {
+    suffix = "index.html"
+  }
+
+  error_document {
+    key = "404.html"
+  }
+}
+
 # #Cloudfront Distribution
 resource "aws_cloudfront_distribution" "website_distribution" {
   aliases                         = [var.domainName]

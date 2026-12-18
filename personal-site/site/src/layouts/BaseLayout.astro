@@ -1,0 +1,61 @@
+---
+import '@fontsource-variable/outfit';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import Sidebar from '../components/Sidebar.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path used for the canonical URL; defaults to the current page path. */
+  canonicalPath?: string;
+  /** Set false for pages that must not declare a canonical URL (404). */
+  canonical?: boolean;
+}
+
+const { title, description, canonicalPath, canonical = true } = Astro.props;
+const canonicalUrl = new URL(canonicalPath ?? Astro.url.pathname, Astro.site);
+const fullTitle = title === 'Ste Jackson' ? title : `${title} | Ste Jackson`;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <script is:inline data-theme-init>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+        let theme = 'dark';
+        try {
+          const stored = localStorage.getItem('theme');
+          if (stored === 'light' || stored === 'dark') theme = stored;
+          else if (window.matchMedia('(prefers-color-scheme: light)').matches) theme = 'light';
+        } catch {
+          // localStorage can throw in private modes; keep the dark default.
+        }
+        root.dataset.theme = theme;
+      })();
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonicalUrl.href} />}
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonicalUrl.href} />}
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="Ste Jackson" href={new URL('/rss.xml', Astro.site)} />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <div class="shell">
+      <Sidebar />
+      <main id="content" class="content">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

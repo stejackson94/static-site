@@ -1,0 +1,173 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { achievements, education, experience, skills } from '../data/experience';
+---
+
+<BaseLayout title="CV" description="Ste Jackson's CV: experience, achievements, education and skills.">
+  <h1>CV</h1>
+  <p class="page-subtitle">
+    Here you will find my CV. Please reach out to me via{' '}
+    <a href="https://www.linkedin.com/in/stephenjackson1994/">LinkedIn</a>{' '}
+    if you would like to discuss anything.
+  </p>
+
+  <h2>Key Achievements</h2>
+  <ul class="card-grid achievements">
+    {
+      achievements.map((a) => (
+        <li class="card">
+          <span class="achievement-icon" aria-hidden="true">
+            {a.icon}
+          </span>
+          <strong>{a.title}</strong>
+          <span class="muted">{a.detail}</span>
+        </li>
+      ))
+    }
+  </ul>
+
+  <h2>Experience</h2>
+  {
+    experience.map((r) => (
+      <section class="role">
+        <div class="role-header">
+          <h3>{r.role}</h3>
+          <span class="tag">
+            {r.start} – {r.end}
+          </span>
+        </div>
+        <p class="role-company">{r.company}</p>
+        <ul>
+          {r.points.map((p) =>
+            typeof p === 'string' ? (
+              <li>{p}</li>
+            ) : (
+              <li>
+                {p.text} <a href={p.href}>{p.label}</a>
+              </li>
+            ),
+          )}
+        </ul>
+      </section>
+    ))
+  }
+
+  <h2>Education</h2>
+  {
+    education.map((e) => (
+      <section class="role">
+        <div class="role-header">
+          <h3>{e.school}</h3>
+          <span class="tag">{e.dates}</span>
+        </div>
+        <p class="role-company">{e.level}</p>
+        <ul>
+          {e.details.map((d) => (
+            <li>{d}</li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
+  <h2>Skills &amp; Technologies</h2>
+  <p class="muted">A comprehensive view of my technical expertise across cloud, infrastructure, and DevOps domains.</p>
+  <dl class="skills">
+    {
+      skills.map((g) => (
+        <div class="skill-row">
+          <dt>{g.name}</dt>
+          <dd>
+            {g.skills.map((s) => (
+              <span class="skill">{s}</span>
+            ))}
+          </dd>
+        </div>
+      ))
+    }
+  </dl>
+</BaseLayout>
+
+<style>
+  .achievements {
+    list-style: none;
+    padding: 0;
+  }
+
+  .achievements li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .achievement-icon {
+    font-size: 1.5rem;
+  }
+
+  .role {
+    border-left: 2px solid var(--border);
+    padding-left: 1.25rem;
+    margin-bottom: 2rem;
+  }
+
+  .role-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+  }
+
+  .role h3 {
+    margin: 0;
+  }
+
+  .role-company {
+    margin: 0.25rem 0 0.5rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .role ul {
+    padding-left: 1.2rem;
+    margin: 0;
+  }
+
+  .skills {
+    margin: 0;
+  }
+
+  .skill-row {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .skill-row dt {
+    font-weight: 600;
+  }
+
+  .skill-row dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .skill {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    padding: 0.1rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  @media (max-width: 560px) {
+    .skill-row {
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
+    }
+  }
+</style>

@@ -1,126 +1,177 @@
-on: 
+name: Deploy personal site
+
+on:
   push:
+    branches: [main]
     paths:
       - personal-site/**
+      - .github/workflows/deploy-personal-site.yaml
+  pull_request:
+    paths:
+      - personal-site/**
+      - .github/workflows/deploy-personal-site.yaml
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-personal-site-${{ github.ref }}
+  # Cancel superseded PR runs; never cancel a deploy part-way through.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
-  AWS_ACCESS_KEY_ID : ${{ secrets.TF_VAR_ACCESS_KEY }}
-  AWS_SECRET_ACCESS_KEY : ${{ secrets.TF_VAR_SECRET_KEY }}
+  AWS_REGION: eu-west-2
+  BUCKET: stejackson.com
+  DISTRIBUTION_ID: E2K47EF7K7B2LH
+  IS_MAIN_DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
 
 jobs:
-  check:
-    name: Check files
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
-      terraform-changes: ${{ steps.check_files.outputs.terraform-changes }}
-    runs-on: ubuntu-latest
+      infra: ${{ steps.filter.outputs.infra }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - id: filter
+        uses: dorny/paths-filter@v4
         with:
-          fetch-depth: 2
+          filters: |
+            infra:
+              - 'personal-site/infrastructure/**'
 
-      - name: Check modified files
-        id: check_files
-        run: |
-          echo "=============== list modified files ==============="
-          git diff --name-only HEAD^ HEAD
-
-          echo "========== check paths of modified files =========="
-          git diff --name-only HEAD^ HEAD > files.txt
-
-          all_in_infra=true
-          while IFS= read -r file
-          do
-            echo "$file"
-            if [[ $file != personal-site/infrastructure/* ]]; then
-              all_in_infra=false
-              break
-            fi
-          done < files.txt
-
-          echo "terraform-changes=$all_in_infra" >> $GITHUB_OUTPUT
-
-  terraform_apply_and_plan:
-    name: Build Infrastructure via Terraform
-    needs: check
-    if: ${{ needs.check.outputs.terraform-changes == 'true' }}
+  build:
+    name: Build and test site
     runs-on: ubuntu-latest
-    env:
-      AWS_ACCESS_KEY_ID : ${{ secrets.TF_VAR_ACCESS_KEY }}
-      AWS_SECRET_ACCESS_KEY : ${{ secrets.TF_VAR_SECRET_KEY }}
     defaults:
       run:
-        working-directory: ./personal-site/infrastructure
+        working-directory: personal-site/site
     steps:
-      - uses: hashicorp/setup-terraform@v3
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Run for 'infrastructure' folder
-        run: |
-          # echo "This job runs only when all modified files are under the 'infrastructure' folder."
-          # echo "terraform-changes: ${{ needs.check.outputs.terraform-changes }}"
-          pwd
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+          cache-dependency-path: personal-site/site/package-lock.json
 
-      - name: Terraform Init
-        id: init
-        run: terraform init -input=false
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Terraform Validate
-        id: validate
-        run: terraform validate -no-color
+      - name: Check, build and verify
+        run: npm test
 
-      - name: Terraform Plan
-        id: plan
-        run: terraform plan -no-color -input=false
+      - name: Check links in built site
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --offline
+            --no-progress
+            --root-dir ${{ github.workspace }}/personal-site/site/dist
+            'personal-site/site/dist/**/*.html'
+          fail: true
 
-      - name: Terraform Apply
-        id: apply
-        run: terraform apply -auto-approve
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-dist
+          path: personal-site/site/dist
+          if-no-files-found: error
+          retention-days: 7
 
-  push_website_code_to_s3:
-    name: Push Website Code to S3 Bucket
-    needs: terraform_apply_and_plan
-    if: always() && needs.terraform_apply_and_plan.result == 'success' || needs.terraform_apply_and_plan.result == 'failure' || needs.terraform_apply_and_plan.result == 'skipped'
+  terraform:
+    name: Terraform
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
     runs-on: ubuntu-latest
-    env:
-      AWS_ACCESS_KEY_ID : ${{ secrets.TF_VAR_ACCESS_KEY }}
-      AWS_SECRET_ACCESS_KEY : ${{ secrets.TF_VAR_SECRET_KEY }}
     defaults:
       run:
-        working-directory: ./personal-site/web-code
+        working-directory: personal-site/infrastructure
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Inject automatic asset version
-        run: |
-          ASSET_VERSION="${GITHUB_SHA::8}"
-          find . -type f -name "*.html" -exec sed -i "s/__ASSET_VERSION__/${ASSET_VERSION}/g" {} +
+      - uses: hashicorp/setup-terraform@v4
 
-      - name: Setup AWS CLI
-        uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ secrets.TF_VAR_ACCESS_KEY }}
           aws-secret-access-key: ${{ secrets.TF_VAR_SECRET_KEY }}
-          aws-region: eu-west-2
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Sync static assets to S3 bucket
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform validate
+        run: terraform validate -no-color
+
+      - name: Terraform plan
+        run: terraform plan -no-color -input=false -out=tfplan
+
+      - name: Terraform apply
+        if: env.IS_MAIN_DEPLOY == 'true'
+        run: terraform apply -no-color -input=false tfplan
+
+  deploy:
+    name: Deploy to S3 and CloudFront
+    needs: [changes, build, terraform]
+    # terraform is skipped when infra didn't change; deploy still runs then.
+    if: >-
+      always()
+      && github.event_name != 'pull_request'
+      && github.ref == 'refs/heads/main'
+      && needs.changes.result == 'success'
+      && needs.build.result == 'success'
+      && (needs.terraform.result == 'success' || needs.terraform.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site-dist
+          path: dist
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.TF_VAR_ACCESS_KEY }}
+          aws-secret-access-key: ${{ secrets.TF_VAR_SECRET_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Upload everything before deleting anything, so the live site never points
+      # at files that are gone: hashed assets, then other files, then the HTML
+      # that references them.
+      - name: Upload hashed assets
         run: |
-          aws s3 sync . s3://stejackson.com \
-            --delete \
+          aws s3 sync dist/_astro "s3://${BUCKET}/_astro" \
+            --cache-control "public,max-age=31536000,immutable"
+
+      - name: Upload other static files
+        run: |
+          aws s3 sync dist/ "s3://${BUCKET}" \
             --exclude "*.html" \
+            --exclude "_astro/*" \
             --cache-control "public,max-age=3600,must-revalidate"
 
-      - name: Upload HTML files with short cache
+      - name: Upload HTML
         run: |
-          find . -type f -name "*.html" | while read -r file; do
-            aws s3 cp "$file" "s3://stejackson.com/${file#./}" \
-              --cache-control "public,max-age=300,must-revalidate" \
-              --content-type "text/html"
-          done
+          aws s3 sync dist/ "s3://${BUCKET}" \
+            --exclude "*" \
+            --include "*.html" \
+            --cache-control "public,max-age=300,must-revalidate" \
+            --content-type "text/html"
 
-      - name: Invalidate Cache  
+      # Remove pages and files no longer in the build. Old hashed assets under
+      # _astro/ are kept: visitors may still hold HTML that references them.
+      # --size-only stops this pass re-uploading (and stripping headers from)
+      # files the steps above already wrote.
+      - name: Remove deleted pages and files
         run: |
-          aws cloudfront create-invalidation --distribution-id E2K47EF7K7B2LH --paths "/*"
+          aws s3 sync dist/ "s3://${BUCKET}" \
+            --delete \
+            --size-only \
+            --exclude "_astro/*"
+
+      - name: Invalidate CloudFront
+        run: aws cloudfront create-invalidation --distribution-id "${DISTRIBUTION_ID}" --paths "/*"

@@ -1,23 +1,42 @@
 # Personal Website
 ## Overview
 
-This hold the code that was used to build and deploy my personal website. The infrastructure folder contains all the terraform that deploys IaC in to AWS. The web-code folder contains the HTML/CSS template that I used and then edited to make the website look how it does. Much like my wedding website the actual web-code was used to get a bit of practise with HTML and CSS. The core of my L&D here was around Cloudflare, Terraform and Github Actions. 
+This holds the code used to build and deploy my personal website, [stejackson.com](https://stejackson.com).
 
-The website template was sourced from html5up.net, more info on this can be found in the document in the repo titled: HTML5Up-Info.txt  inside the web-code folder. 
+- `site/`: the website, built with [Astro](https://astro.build). Pages, layout and styles live in `site/src/`, blog posts in `site/src/content/blog/`. See [site/README.md](./site/README.md) for writing a post.
+- `infrastructure/`: Terraform for the S3 bucket, its static website config, the CloudFront distribution and the ACM cert.
+- `Dockerfile` + `nginx.conf`: build the site and serve it locally the same way S3 + CloudFront do.
+
+The first version used an HTML5 UP template (still in git history). The core of my L&D here was around Cloudflare, Terraform and GitHub Actions.
 
 The domain was purchased from [NameCheap](https://www.namecheap.com/) and then transferred to [Cloudflare](https://www.Cloudflare.com/en-gb/)
 
-# Architecture 
-![Architecure Diagram](./personal-website.drawio.drawio.svg)
+# Architecture
+The architecture diagram lives on the site itself: [stejackson.com/architecture](https://stejackson.com/architecture/). Its source is [`site/src/components/ArchitectureDiagram.astro`](./site/src/components/ArchitectureDiagram.astro), an inline SVG, so update it in the same PR as any change to the workflow or `infrastructure/`.
+
+In short:
+
+- **Serving a request:** visitor → Cloudflare (DNS, WAF, DDoS protection) → CloudFront (ACM cert, security headers, caching) → S3 static website endpoint (including `404.html` for unknown URLs).
+- **Shipping a change:** pull request (Astro build, tests, link check, `terraform plan`) → merge to `main` (`terraform apply` if infra changed) → upload to S3, delete stale files, invalidate CloudFront.
 
 # Local Development
-From the repo root, run:
+Needs Node 24 (pinned in the repo's `.tool-versions`) for the dev server, or just Docker for the production-style build.
+
+While writing, run the dev server with hot reload from `personal-site/site/`:
+
+```bash
+npm ci
+npm run dev        # http://localhost:4321/
+npm test           # astro check + build + verify the built site (routes, canonicals, links, drafts)
+```
+
+To check the production build before merging, from the repo root run:
 
 ```bash
 make local-personal
 ```
 
-This builds `personal-site` and serves it at `http://localhost:8080/`.
+This builds the site in Docker and serves it with nginx at `http://localhost:8080/`, including the 404 page for unknown URLs. `scripts/smoke-docker.sh` does the same build and checks the key routes automatically.
 
 You can also build and run directly using the Dockerfile in this folder.
 
@@ -46,21 +65,26 @@ The terraform for this stands up the s3 bucket, the cloudfront distribution and 
 This saved me a load of time and effort and was a good way of learning another side of TF. 
 
 ## GitHub Action
-The personal-site deploy workflow now supports both automatic and manual triggers:
-1. `push` to files under `personal-site/**`
-2. `workflow_dispatch` from the GitHub Actions UI
+`.github/workflows/deploy-personal-site.yaml` runs on changes under `personal-site/**`:
 
-The workflow has three key stages:
-1. `check`: inspects changed files and determines whether all changes are under `personal-site/infrastructure/*`
-2. `terraform_apply_and_plan`: runs only when infrastructure files changed
-3. `push_website_code_to_s3`: always runs after the infra stage (success, failure, or skipped) to deploy website content
+- **Pull requests:** build and test the site, run an offline link check, and `terraform plan` when anything under `infrastructure/` changed. Nothing is deployed.
+- **Push to `main`:** the same, then `terraform apply` (when infra changed), sync the built site to S3 and invalidate CloudFront. Only `main` ever deploys.
+- **Manual (`workflow_dispatch`):** deploys only when run on `main`.
 
-During website deployment, CI now:
-1. Injects an automatic cache-buster (`__ASSET_VERSION__` -> short commit SHA) into HTML asset URLs
-2. Syncs non-HTML assets to S3 with revalidation-friendly caching (`max-age=3600,must-revalidate`)
-3. Uploads HTML with short cache (`max-age=300,must-revalidate`)
-4. Invalidates CloudFront (`/*`) so updates are available quickly
+Cache headers set on upload:
 
-This prevents stale CSS/JS rendering issues caused by CDN/browser cache drift between HTML and static assets.
+| Files | Cache-Control |
+|---|---|
+| HTML | `public,max-age=300,must-revalidate` |
+| `_astro/*` (content-hashed) | `public,max-age=31536000,immutable` |
+| Everything else | `public,max-age=3600,must-revalidate` |
 
+Everything is uploaded before anything is deleted, so the live site never points at missing files mid-deploy. A final `--delete` pass removes pages and files no longer in the build. Old hashed files under `_astro/` are kept, because visitors may still hold HTML that references them; they're small, so prune them by hand occasionally if you want.
 
+## Rolling back
+Roll forward rather than reverting this workflow: fix or revert the bad commit on `main` and let the current workflow deploy it. Reverting to the pre-Astro workflow would leave new pages live without CSS and could make a later Terraform run destroy the S3 website configuration (taking the site down). If the website configuration ever has to leave Terraform, use a `removed { ... lifecycle { destroy = false } }` block.
+
+Manual runs (`workflow_dispatch`) only apply Terraform if the latest commit touched `infrastructure/`.
+
+## Medium
+Posts first published on Medium are canonical here. After publishing a post on the site, set "Customize canonical link" on the Medium post to its stejackson.com URL.

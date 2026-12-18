@@ -1,0 +1,154 @@
+---
+/**
+ * How stejackson.com is served and deployed. Inline SVG so it follows the site theme;
+ * update it alongside .github/workflows/deploy-personal-site.yaml and infrastructure/.
+ */
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  title: string;
+  lines: string[];
+  accent?: boolean;
+}
+
+const BOX_H = 92;
+
+const request: Box[] = [
+  { x: 10, y: 70, w: 215, title: 'Visitor', lines: ['Browser requests', 'stejackson.com'] },
+  { x: 265, y: 70, w: 215, title: 'Cloudflare', lines: ['DNS and proxy', 'WAF, DDoS protection'] },
+  { x: 520, y: 70, w: 215, title: 'AWS CloudFront', lines: ['HTTPS (ACM cert)', 'headers and caching'], accent: true },
+  { x: 775, y: 70, w: 215, title: 'S3 website', lines: ['Static site files', '404.html for misses'] },
+];
+
+const deploy: Box[] = [
+  { x: 10, y: 300, w: 215, title: 'Laptop', lines: ['npm run dev', 'make local-personal'] },
+  { x: 265, y: 300, w: 215, title: 'Pull request', lines: ['Build, tests, links', 'terraform plan'] },
+  { x: 520, y: 300, w: 215, title: 'Merge to main', lines: ['terraform apply', '(if infra changed)'], accent: true },
+  { x: 775, y: 300, w: 215, title: 'Deploy', lines: ['Upload, then delete', 'stale files'] },
+];
+
+const arrows = (boxes: Box[]) =>
+  boxes.slice(0, -1).map((b, i) => ({ x1: b.x + b.w + 6, x2: boxes[i + 1].x - 8, y: b.y + BOX_H / 2 }));
+---
+
+<figure class="arch" data-diagram="architecture">
+  <svg viewBox="0 0 1000 440" role="img" aria-labelledby="arch-title arch-desc">
+    <title id="arch-title">How stejackson.com is served and deployed</title>
+    <desc id="arch-desc">
+      Request flow: a visitor's browser goes through Cloudflare for DNS, WAF and DDoS protection, then AWS CloudFront
+      with an ACM certificate, which serves files from the S3 website endpoint, including 404.html for missing pages.
+      Deployment flow: code is written and checked locally, a pull request runs the Astro build, tests, a link check and
+      terraform plan, merging to main runs terraform apply when infrastructure changed, then the deploy uploads the new
+      files, deletes stale ones and invalidates the CloudFront cache.
+    </desc>
+    <defs>
+      <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="arch-arrowhead"></path>
+      </marker>
+    </defs>
+
+    <text x="10" y="40" class="arch-heading">Serving a request</text>
+    <text x="10" y="270" class="arch-heading">Shipping a change</text>
+
+    {
+      [...request, ...deploy].map((b) => (
+        <g>
+          <rect x={b.x} y={b.y} width={b.w} height={BOX_H} rx="10" class:list={['arch-box', { 'arch-box-accent': b.accent }]} />
+          <text x={b.x + 16} y={b.y + 30} class="arch-title">
+            {b.title}
+          </text>
+          {b.lines.map((line, i) => (
+            <text x={b.x + 16} y={b.y + 54 + i * 20} class="arch-line">
+              {line}
+            </text>
+          ))}
+        </g>
+      ))
+    }
+
+    {
+      [...arrows(request), ...arrows(deploy)].map((a) => (
+        <line x1={a.x1} y1={a.y} x2={a.x2} y2={a.y} class="arch-edge" marker-end="url(#arch-arrow)" />
+      ))
+    }
+
+    <!-- Deploy writes to the bucket and clears the CloudFront cache. -->
+    <path d="M 940 300 L 940 170" class="arch-edge arch-edge-dashed" marker-end="url(#arch-arrow)"></path>
+    <text x="948" y="240" class="arch-note">sync</text>
+    <path d="M 820 300 L 820 225 L 627 225 L 627 170" class="arch-edge arch-edge-dashed" marker-end="url(#arch-arrow)"></path>
+    <text x="645" y="215" class="arch-note">invalidate cache</text>
+  </svg>
+  <figcaption>Every change goes through a pull request; only <code>main</code> deploys.</figcaption>
+</figure>
+
+<style>
+  .arch {
+    margin: 1.5rem 0 0;
+    /* Below ~720px the labels get too small, so the diagram scrolls sideways instead of shrinking. */
+    overflow-x: auto;
+  }
+
+  .arch svg {
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+    display: block;
+  }
+
+  .arch-heading {
+    font-family: var(--font-heading);
+    font-size: 20px;
+    font-weight: 700;
+    fill: var(--text);
+  }
+
+  .arch-box {
+    fill: var(--bg-elevated);
+    stroke: var(--border);
+    stroke-width: 1.5;
+  }
+
+  .arch-box-accent {
+    stroke: var(--accent);
+  }
+
+  .arch-title {
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 600;
+    fill: var(--text);
+  }
+
+  .arch-line {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    fill: var(--text-muted);
+  }
+
+  .arch-note {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    fill: var(--text-muted);
+  }
+
+  .arch-edge {
+    stroke: var(--text-muted);
+    stroke-width: 2;
+    fill: none;
+  }
+
+  .arch-edge-dashed {
+    stroke-dasharray: 6 5;
+  }
+
+  .arch-arrowhead {
+    fill: var(--text-muted);
+  }
+
+  figcaption {
+    margin-top: 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+</style>
