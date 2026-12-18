@@ -1,0 +1,64 @@
+---
+import type { Project } from '../data/projects';
+
+type Props = Project;
+
+const { title, tagline, summary, highlights, stack, link } = Astro.props;
+---
+
+<article class="card project-card">
+  <h3>{title}</h3>
+  <p class="tag">{tagline}</p>
+  <p>{summary}</p>
+  <ul>
+    {highlights.map((h) => <li>{h}</li>)}
+  </ul>
+  <p class="stack">
+    {stack.map((s) => <span class="stack-item">{s}</span>)}
+  </p>
+  {
+    link && (
+      <p class="project-link">
+        <a href={link.href}>{link.label} →</a>
+      </p>
+    )
+  }
+</article>
+
+<style>
+  .project-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .project-card ul {
+    padding-left: 1.2rem;
+    margin-bottom: 1rem;
+    color: var(--text-muted);
+  }
+
+  .project-card .tag {
+    margin-top: -0.5rem;
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: auto 0 0;
+  }
+
+  .stack-item {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-muted);
+  }
+
+  .project-link {
+    margin: 1rem 0 0;
+    font-weight: 600;
+  }
+</style>

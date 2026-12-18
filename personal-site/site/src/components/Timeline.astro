@@ -1,0 +1,57 @@
+---
+interface Props {
+  entries: { years: string; label: string; text: string }[];
+}
+
+const { entries } = Astro.props;
+---
+
+<dl class="timeline">
+  {
+    entries.map((entry) => (
+      <div class="timeline-row">
+        <dt class="timeline-years">{entry.years}</dt>
+        <dd class="timeline-text">
+          <strong>{entry.label}</strong>: {entry.text}
+        </dd>
+      </div>
+    ))
+  }
+</dl>
+
+<style>
+  .timeline {
+    margin: 0;
+  }
+
+  .timeline-row {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .timeline-years {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    padding-top: 0.2rem;
+  }
+
+  .timeline-text {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .timeline-text strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 560px) {
+    .timeline-row {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+  }
+</style>

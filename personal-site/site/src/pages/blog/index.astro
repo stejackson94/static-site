@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { getPublishedPosts } from '../../lib/posts';
+
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title="Blog" description="Writing on infrastructure, DevOps, AWS and AI by Ste Jackson.">
+  <h1>Blog</h1>
+  <p class="page-subtitle">Writing on infrastructure, DevOps, AWS and AI. <a href="/rss.xml">RSS feed</a></p>
+  <PostList posts={posts} groupByYear />
+</BaseLayout>

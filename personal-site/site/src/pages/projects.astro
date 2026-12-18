@@ -1,0 +1,13 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { projects } from '../data/projects';
+---
+
+<BaseLayout title="Projects" description="Projects and case studies from Ste Jackson's infrastructure and DevOps work.">
+  <h1>Projects</h1>
+  <p class="page-subtitle">Recent platform, DevOps and security work.</p>
+  <div class="card-grid">
+    {projects.map((p) => <ProjectCard {...p} />)}
+  </div>
+</BaseLayout>

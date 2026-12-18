@@ -1,0 +1,113 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import portrait from '../assets/portrait.jpg';
+---
+
+<BaseLayout title="About" description="About Ste Jackson, DevOps / Platform Engineer.">
+  <h1>About me</h1>
+  <div class="about">
+    <div>
+      <p class="page-subtitle">
+        I am a DevOps / Platform Engineer focused on building reliable delivery platforms, resilient cloud
+        infrastructure, and practical automation that helps teams ship faster with less risk.
+      </p>
+      <p>
+        This is where I share my CV, the projects I've worked on and what I've learned along the way. The site itself runs
+        on AWS behind Cloudflare, built with Terraform and deployed with GitHub Actions.
+      </p>
+
+      <h2>What I Focus On</h2>
+      <ul>
+        <li>
+          <strong>Platform engineering:</strong> shared base images, templates and CI checks that every team gets out of the
+          box
+        </li>
+        <li>
+          <strong>Agentic development:</strong> AI agents and Claude Code skills that take on repetitive engineering work,
+          with guardrails and a person approving every change
+        </li>
+        <li>
+          <strong>Cloud security:</strong> container and code scanning, cutting vulnerabilities at the source, and trimming
+          unused access
+        </li>
+        <li>
+          <strong>Serverless and containers on AWS:</strong> Lambda, ECS and S3 Tables, all in Terraform
+        </li>
+        <li>
+          <strong>Cost and reliability:</strong> rightsizing, retiring what we no longer need, SRE ownership, monitoring and
+          alerting
+        </li>
+        <li>
+          <strong>Developer experience:</strong> local environments that mirror AWS, so feedback comes in minutes, not
+          deploys
+        </li>
+      </ul>
+
+      <h2>Outside Work</h2>
+      <ul>
+        <li>Strength training, bodybuilding and staying active.</li>
+        <li>Spending quality time with my wife, Alvin, family and friends.</li>
+        <li>Exploring emerging technologies, AI and building projects in my homelab.</li>
+        <li>Football, tactical analysis and Football Manager.</li>
+        <li>Gaming on my Steam Deck.</li>
+        <li>DJing and discovering underground electronic music.</li>
+        <li>Travelling and experiencing new places.</li>
+        <li>Continuous learning and sharing knowledge through technical writing.</li>
+      </ul>
+    </div>
+    <Image class="portrait" src={portrait} alt="Portrait of Ste Jackson" width={360} />
+  </div>
+
+  <h2>Socials</h2>
+  <p>
+    Connect with me professionally on LinkedIn, explore the projects and infrastructure work I am building on GitHub, or
+    read my writing on Medium.
+  </p>
+  <div class="card-grid">
+    <a class="card social-card" href="https://www.linkedin.com/in/stephenjackson1994/">
+      <h3>LinkedIn</h3>
+      <p class="muted">Career updates, experience, and professional network.</p>
+    </a>
+    <a class="card social-card" href="https://github.com/stejackson94">
+      <h3>GitHub</h3>
+      <p class="muted">Homelab work, static site repos, and ongoing experiments.</p>
+    </a>
+    <a class="card social-card" href="https://medium.com/@ste-jackson">
+      <h3>Medium</h3>
+      <p class="muted">Articles on DevOps, platform engineering and AI. New posts land here on the blog too.</p>
+    </a>
+  </div>
+</BaseLayout>
+
+<style>
+  .about {
+    display: grid;
+    gap: 2rem;
+  }
+
+  @media (min-width: 1100px) {
+    .about {
+      grid-template-columns: minmax(0, 1fr) 280px;
+      align-items: start;
+    }
+  }
+
+  .portrait {
+    border-radius: 12px;
+    max-width: 280px;
+  }
+
+  .social-card {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .social-card:hover {
+    border-color: var(--accent);
+  }
+
+  .social-card p {
+    margin-bottom: 0;
+  }
+</style>

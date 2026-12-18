@@ -1,0 +1,99 @@
+---
+import { formatDate, postUrl, type Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+  groupByYear?: boolean;
+}
+
+const { posts, groupByYear = false } = Astro.props;
+
+const groups: [string, Post[]][] = groupByYear
+  ? Object.entries(
+      posts.reduce<Record<string, Post[]>>((acc, post) => {
+        const year = String(post.data.date.getUTCFullYear());
+        (acc[year] ??= []).push(post);
+        return acc;
+      }, {}),
+    ).sort(([a], [b]) => Number(b) - Number(a))
+  : [['', posts]];
+---
+
+{
+  groups.map(([year, items]) => (
+    <section class="post-group">
+      {year && <h2 class="post-year">{year}</h2>}
+      <ul class="post-list">
+        {items.map((post) => (
+          <li class="post-item">
+            <time class="post-date" datetime={post.data.date.toISOString()}>
+              {formatDate(post.data.date)}
+            </time>
+            <div>
+              <a class="post-title" href={postUrl(post)}>
+                {post.data.title}
+              </a>
+              <p class="post-tags">
+                {post.data.tags.map((t) => (
+                  <span class="tag">#{t}</span>
+                ))}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
+}
+
+<style>
+  .post-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .post-item {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1.5rem;
+    padding: 0.9rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .post-date {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    padding-top: 0.2rem;
+  }
+
+  .post-title {
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .post-title:hover {
+    color: var(--accent);
+  }
+
+  .post-tags {
+    margin: 0.25rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .post-year {
+    font-size: 1.5rem;
+  }
+
+  @media (max-width: 560px) {
+    .post-item {
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
+    }
+  }
+</style>

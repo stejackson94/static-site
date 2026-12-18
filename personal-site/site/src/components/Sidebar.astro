@@ -1,0 +1,111 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+
+const nav = [
+  { href: '/blog/', label: 'Blog', icon: '📝' },
+  { href: '/projects/', label: 'Projects', icon: '🛠️' },
+  { href: '/cv/', label: 'CV', icon: '📄' },
+  { href: '/architecture/', label: 'Architecture', icon: '🏗️' },
+  { href: '/about/', label: 'About', icon: '👋' },
+];
+
+const socials = [
+  {
+    href: 'https://github.com/stejackson94',
+    label: 'GitHub',
+    path: 'M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z',
+  },
+  {
+    href: 'https://www.linkedin.com/in/stephenjackson1994/',
+    label: 'LinkedIn',
+    path: 'M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.7-2 4 0 4.7 2.6 4.7 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z',
+  },
+  {
+    href: '/rss.xml',
+    label: 'RSS feed',
+    path: 'M4 4a16 16 0 0 1 16 16h-3A13 13 0 0 0 4 7zm0 6a10 10 0 0 1 10 10h-3a7 7 0 0 0-7-7zm2 7a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  },
+];
+
+const current = Astro.url.pathname;
+const isActive = (href: string) => current === href || current.startsWith(href);
+---
+
+<aside class="sidebar">
+  <div class="sidebar-top">
+    <a class="logo" href="/">
+      <span class="logo-mark" aria-hidden="true">&gt;_</span>
+      <span>stejackson</span>
+    </a>
+    <div class="sidebar-actions">
+      <ThemeToggle />
+      <button
+        class="icon-button menu-toggle"
+        type="button"
+        data-menu-toggle
+        aria-controls="site-nav"
+        aria-expanded="false"
+        aria-label="Open menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="sidebar-body" id="site-nav">
+    <p class="sidebar-bio">
+      I'm <a href="/about/">Ste</a>, a DevOps / Platform Engineer.
+      Here's where I share what I've been working on and what I've learned along the way.
+    </p>
+
+    <nav aria-label="Main">
+      <ul class="nav-list">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} class:list={['nav-link', { active: isActive(item.href) }]} aria-current={isActive(item.href) ? 'page' : undefined}>
+                <span class="nav-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <ul class="social-list">
+        {
+          socials.map((s) => (
+            <li>
+              <a href={s.href} aria-label={s.label} title={s.label}>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d={s.path} fill="currentColor" />
+                </svg>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="sidebar-links">
+        <a href="/cv/">CV</a>
+        <span aria-hidden="true">|</span>
+        <a href="https://github.com/stejackson94/static-site">Source</a>
+      </p>
+    </div>
+  </div>
+</aside>
+
+<script is:inline>
+  document.querySelectorAll('[data-menu-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      document.documentElement.classList.toggle('menu-open', open);
+    });
+  });
+</script>
